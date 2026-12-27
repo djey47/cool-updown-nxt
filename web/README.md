@@ -35,6 +35,18 @@ The dashboard provides a global server log view and a per-device log view. Logs 
 
 The level selector filters the entries already returned to the browser; it does not change the API request or the displayed API counts. Available levels are trace, debug, info, warn, error, and fatal. Per-device logs include entries tagged with the device ID and request-related entries for its `power-on` and `power-off` actions. Other routine requests, such as diagnostics, are not included unless they are otherwise tagged with that device ID.
 
+## Scheduling
+
+The device card shows a schedule status below the runtime (uptime) information:
+
+- **schedule not configured**: no schedule is available for the device.
+- **schedule active**: at least one schedule is enabled and has a power-on or power-off cron expression.
+- **schedule non active**: schedules exist, but none meet the active conditions (for example, they are disabled or have no cron expression).
+
+The card summarizes all schedules for a device. When schedules exist, the card status is **schedule active** if any schedule is active, and **schedule non active** if none are active. The device details panel lists each schedule separately and shows its enabled state, assigned devices, power-on/off cron expressions, and last/next execution times when available. A schedule is considered active there using the same enabled-and-cron rule.
+
+Schedules are provided by the API. The web app uses runtime schedules returned for the device when available, and otherwise falls back to the device's schedules from the API configuration (`defaultSchedules`). Schedule configuration—including the device IDs, enabled flag, and optional power-on/off cron expressions—is managed on the API side; see the [API documentation](../api/README.md#available-settings) for configuration details. Cron expressions use standard cron syntax.
+
 ---
 
 *LEGACY DOCUMENTATION*
