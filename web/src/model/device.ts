@@ -1,6 +1,14 @@
 export interface DeviceInfo {
   network: {
     hostname: string;
+    macAddress?: string;
+    broadcastIpAddress?: string;
+  };
+  http?: {
+    url: string;
+  };
+  ssh?: {
+    port?: number;
   };
   id: string;
 }

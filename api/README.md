@@ -173,14 +173,16 @@ Returns name, version and current context of the server; it is not advised to us
 }
 ```
 
-### GET /logs[?maxNbEvents=<>]
+### GET /logs[?maxNbEvents=<>][&deviceId=<>]
 
-Returns some or all log entries with log file size and entry count.
+Returns log entries, the number of matching entries and the size of the complete log file. Entries are ordered from newest to oldest. When `deviceId` is supplied, the API keeps entries tagged with that device and request-related entries for its `power-on` and `power-off` actions; it does not include unrelated routine requests such as diagnostics. The event limit is applied after device filtering.
 
 **Sample output**
 ```json
 {
   "entryCount": 1,
+  "totalEntryCount": 100,
+  "fileSizeBytes": 2500,
   "logs": [
     {
       "level": "info",
@@ -195,8 +197,7 @@ Returns some or all log entries with log file size and entry count.
         "remotePort": 56906
       }
     }
-  ],
-  "totalEntryCount": 100,
+  ]
 }   
 ```
 
@@ -207,11 +208,15 @@ They are optional, default behaviour is given below:
 | Name | Description | Default behaviour |
 | ---- | ----------- | ----------------- |
 | `maxNbEvents` | Limits returned log events to specified amount | Returns all matching events |
+| `deviceId` | Returns logs associated with the specified device ID | Returns logs for all devices |
 
 **Notes**
 
-- `entryCount` will be either the total number of available events, or the fixed limit with `maxNbEvents` query parameter
-- `totalEntryCount` will always be the total number of available events, no matter if a limit or filtering have been applied.
+- `entryCount` is the number of entries returned after filtering and limiting.
+- `totalEntryCount` is the number of entries after device filtering but before applying `maxNbEvents`.
+- `fileSizeBytes` is the size of the complete log file, irrespective of filtering or limiting.
+- If no log file is configured, the endpoint responds with `204 No Content`.
+- The API does not currently filter by log level or time window.
 
 ### GET /config
 
@@ -559,7 +564,7 @@ Returns all registered schedules involving a device.
 
 To display logs from a terminal, issue following command: `npm run logs`.
 
-Server logs are written to the *api/logs/cool-updown-nxt.log* file and sent to the standard/error outputs as well.
+Fastify server logs are written to `api/logs/cool-updown-nxt.log`; `npm run logs` opens that file with `less`. The path is defined in the logger code and is not an application configuration option. The file logger has no configured rotation or retention policy. Processor messages written through the separate `coreLogger` go to the console and are not part of this file-backed log stream.
 
 
 ## Processing details: context

@@ -29,6 +29,12 @@ Note: a running API backend in dev mode is required to display some data; see ap
 
 Frontend will then be served in addition to the associated API. See the `<root>/api` directory documentation for details.
 
+## Logs
+
+The dashboard provides a global server log view and a per-device log view. Logs refresh automatically every 5 seconds; use the refresh button to reload immediately. The limit selector requests the latest 100, 250, or 500 entries from the API.
+
+The level selector filters the entries already returned to the browser; it does not change the API request or the displayed API counts. Available levels are trace, debug, info, warn, error, and fatal. Per-device logs include entries tagged with the device ID and request-related entries for its `power-on` and `power-off` actions. Other routine requests, such as diagnostics, are not included unless they are otherwise tagged with that device ID.
+
 ---
 
 *LEGACY DOCUMENTATION*

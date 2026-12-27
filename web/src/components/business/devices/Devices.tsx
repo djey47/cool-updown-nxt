@@ -8,20 +8,30 @@ interface DevicesProps {
 }
 
 const Devices = ({ onShowLogs }: DevicesProps) => {
-  const { data, isLoading } = useQuery({
+  const { data: config, isLoading } = useQuery({
     queryKey: ['config'],
     queryFn: getConfiguration,
-    select: (config) => config.devices,
-  });  
+  });
 
   return (
     <div className="relative flex flex-wrap gap-4 justify-center md:justify-start">
       {isLoading && (
         <p>Retrieving configured devices, one moment please...</p>
       )}
-      {data?.map((deviceInfo) => (
-        <Device deviceInfo={deviceInfo} key={deviceInfo.id} onShowLogs={onShowLogs} />
-      ))}
+      {config?.devices.map((deviceInfo) => {
+        const deviceSchedules = config.defaultSchedules?.filter((schedule) => (
+          schedule.deviceIds.includes(deviceInfo.id)
+        )) || [];
+
+        return (
+          <Device
+            deviceInfo={deviceInfo}
+            key={deviceInfo.id}
+            onShowLogs={onShowLogs}
+            schedules={deviceSchedules}
+          />
+        );
+      })}
     </div>
   );
 };
