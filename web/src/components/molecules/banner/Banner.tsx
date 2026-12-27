@@ -11,7 +11,7 @@ interface BannerProps {
 const Banner = ({ activeSection, onDashboardClick, onLogsClick }: BannerProps) => (
   <div className="flex justify-between bg-indigo-950 p-2 drop-shadow rounded text-white">
     <div className="flex justify-between gap-2 items-center">
-      <span className="text-xl">
+      <span className="text-xl font-semibold uppercase tracking-[0.2em]">
         COOL-UPDOWN-NXT
       </span>
       <Divider direction="vertical" />
