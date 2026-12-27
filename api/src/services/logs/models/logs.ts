@@ -16,6 +16,9 @@ export interface LogEntry {
   level?: LogLevel,
   time: number;
   requestId?: string;
+  deviceId?: string;
+  action?: string;
+  result?: string;
   request?: RequestLogEntry;
   response?: ResponseLogEntry;
   responseTimeSeconds?: bigint;

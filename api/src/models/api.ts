@@ -35,7 +35,7 @@ export type ApiWithDeviceIdParameterRequest = FastifyRequest<{
 }>;
 
 export type ApiWithLogsQueryParametersRequest = FastifyRequest<{
-  Querystring: { maxNbEvents: number; }
+  Querystring: { maxNbEvents?: number; deviceId?: string; }
 }>;
 
 type DefaultResponse = Record<string, never>;

@@ -4,6 +4,9 @@ export interface ServerLogEntry {
   level?: ServerLogLevel;
   time: number;
   requestId?: string;
+  deviceId?: string;
+  action?: string;
+  result?: string;
   request?: {
     method: string;
     url: string;

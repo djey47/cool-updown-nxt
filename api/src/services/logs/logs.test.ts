@@ -145,5 +145,37 @@ describe('logs service', () => {
       // then
       expect(replyWithJsonMock).toHaveBeenCalledWith(defaultReply);
     });
+
+    it('should only return logs associated with the requested device', async () => {
+      getLoggerConfigMock.mockReturnValue(loggerConfigToFile);
+      fsMock.stat.mockResolvedValue(getFileStats(2500));
+      fsMock.readFile.mockResolvedValue([
+        JSON.stringify({ level: 30, time: 100, reqId: 'req-0', req: { method: 'POST', url: '/power-on/0' }, msg: 'request' }),
+        JSON.stringify({ level: 30, time: 101, reqId: 'req-0', deviceId: '0', action: 'power-on', result: 'success', msg: 'Power-on command sent' }),
+        JSON.stringify({ level: 30, time: 102, reqId: 'req-0', res: { statusCode: 204 }, msg: 'response' }),
+        JSON.stringify({ level: 30, time: 102, reqId: 'req-0', res: { statusCode: 204 }, msg: 'request completed' }),
+        JSON.stringify({ level: 30, time: 103, reqId: 'req-1', req: { method: 'POST', url: '/power-on/1' }, msg: 'other device request' }),
+        JSON.stringify({ level: 30, time: 104, reqId: 'diag-0', req: { method: 'GET', url: '/diags/0' }, msg: 'routine diagnostics' }),
+        JSON.stringify({ level: 30, time: 105, reqId: 'logs-0', req: { method: 'GET', url: '/logs?maxNbEvents=100&deviceId=0' }, msg: 'logs API request' }),
+        JSON.stringify({ level: 30, time: 106, reqId: 'action-1', deviceId: 1, action: 'power-off', msg: 'Other device action' }),
+      ].join('\n'));
+
+      await logs(100, defaultReply, '0');
+
+      expect(replyWithJsonMock).toHaveBeenCalledWith(defaultReply, expect.objectContaining({
+        entryCount: 3,
+        totalEntryCount: 3,
+        logs: expect.arrayContaining([
+          expect.objectContaining({ request: expect.objectContaining({ url: '/power-on/0' }) }),
+          expect.objectContaining({ deviceId: '0', action: 'power-on', result: 'success' }),
+          expect.objectContaining({ response: expect.objectContaining({ statusCode: 204 }) }),
+        ]),
+      }));
+      const lastReplyCall = replyWithJsonMock.mock.calls[replyWithJsonMock.mock.calls.length - 1];
+      const response = lastReplyCall[1] as LogsResponse;
+      expect(response.logs.some((entry) => entry.message.toLowerCase() === 'request completed')).toBe(false);
+      expect(response.logs.some((entry) => entry.message === 'logs api request')).toBe(false);
+      expect(response.logs.some((entry) => entry.message === 'other device action')).toBe(false);
+    });
   });
 });

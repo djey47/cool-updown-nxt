@@ -10,7 +10,7 @@ import type { LogEntry, LogsResponse } from './models/logs';
 /**
  * Logs service implementation
  */
-export async function logs(maxNbEvents: number | undefined, reply: FastifyReply) {
+export async function logs(maxNbEvents: number | undefined, reply: FastifyReply, deviceId?: string) {
   const loggerConfig = getLoggerConfig() as FastifyLoggerOptions;
   if (!loggerConfig.file) {
     replyWithJson(reply);
@@ -21,7 +21,7 @@ export async function logs(maxNbEvents: number | undefined, reply: FastifyReply)
   const logsFileStats = await stat(logFilePath);
   const logsContents = await readLogs(logFilePath);
 
-  const logs = parseLogs(logsContents);
+  const logs = applyDeviceFilter(parseLogs(logsContents), deviceId);
   const limitedLogs = applyEventLimit(logs, maxNbEvents);
 
   // TODO filtering
@@ -55,6 +55,9 @@ function parseLogs(contents: string[]) {
         time: pinoLogEntry.time,
         responseTimeSeconds: pinoLogEntry.responseTime,
         requestId: pinoLogEntry.reqId,
+        deviceId: pinoLogEntry.deviceId == null ? undefined : String(pinoLogEntry.deviceId),
+        action: pinoLogEntry.action,
+        result: pinoLogEntry.result,
         request: pinoLogEntry.req,
         response: pinoLogEntry.res,
       };
@@ -89,4 +92,42 @@ function parsePinoLogLevel(level: number): LogLevel {
     default:
       return 'silent';
   }
+}
+
+const DEVICE_LOG_ENDPOINTS = new Set(['power-on', 'power-off']);
+
+function applyDeviceFilter(parsedLogs: LogEntry[], deviceId?: string) {
+  if (!deviceId) return parsedLogs;
+
+  const relatedRequestIds = new Set(
+    parsedLogs
+      .filter((entry) => isRequestForDevice(entry, deviceId))
+      .map((entry) => entry.requestId)
+      .filter((requestId): requestId is string => Boolean(requestId)),
+  );
+
+  return parsedLogs.filter((entry) => {
+    if (entry.message.trim().toLowerCase() === 'request completed') return false;
+
+    return entry.deviceId === deviceId ||
+      isRequestForDevice(entry, deviceId) ||
+      Boolean(entry.requestId && relatedRequestIds.has(entry.requestId));
+  });
+}
+
+function isRequestForDevice(entry: LogEntry, deviceId: string) {
+  if (!entry.request?.url) return false;
+
+  let pathname: string;
+  try {
+    pathname = new URL(entry.request.url, 'http://localhost').pathname;
+  } catch {
+    pathname = entry.request.url.split('?')[0];
+  }
+
+  const pathSegments = pathname.split('/').filter(Boolean);
+  const endpoint = pathSegments.at(-2);
+  const requestedDeviceId = pathSegments.at(-1);
+  return Boolean(endpoint && requestedDeviceId) &&
+    DEVICE_LOG_ENDPOINTS.has(endpoint!) && requestedDeviceId === deviceId;
 }

@@ -21,11 +21,12 @@ import './Device.css';
 
 interface DeviceProps {
   deviceInfo: DeviceInfo;
+  onShowLogs: (deviceInfo: DeviceInfo) => void;
 }
 
-type PopupDisplayMode = 'details' | 'logs' | 'none';
+type PopupDisplayMode = 'details' | 'none';
 
-const Device = ({ deviceInfo }: DeviceProps) => {
+const Device = ({ deviceInfo, onShowLogs }: DeviceProps) => {
   const [popupDisplayMode, setPopupDisplayMode] = useState<PopupDisplayMode>('none');
   const [isPerformingPowerOn, setPerformingPowerOn] = useState(false);
   const [isPerformingPowerOff, setPerformingPowerOff] = useState(false);
@@ -110,6 +111,8 @@ const Device = ({ deviceInfo }: DeviceProps) => {
     });
   };
 
+  const handleShowLogs = () => onShowLogs(deviceInfo);
+
   handleEndedPowerOps();
 
   handlePowerStateChange();
@@ -122,7 +125,7 @@ const Device = ({ deviceInfo }: DeviceProps) => {
     linkHref: '#',
   }, {
     label: 'Logs',
-    clickHandler: handleShowPopup('logs'),
+    clickHandler: handleShowLogs,
     linkHref: '#',
   }];
 
@@ -167,12 +170,9 @@ const Device = ({ deviceInfo }: DeviceProps) => {
           <DropDownMenu items={menuItems} />
         </CardContent>
       </Card>
-      <Popup isShown={popupDisplayMode !== 'none'}>
+      <Popup isShown={popupDisplayMode === 'details'}>
         {popupDisplayMode === 'details' && (
           <>Details</>
-        )}
-        {popupDisplayMode === 'logs' && (
-          <>Logs</>
         )}
       </Popup>
     </>

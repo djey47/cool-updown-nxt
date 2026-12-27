@@ -112,7 +112,8 @@ TODOs
       - Unitary (path param)
         - ON
         - OFF
-          - [X] Implem
+          - [ ] SSH op may fail, allow retrying up to 3 times if no power off after 5 minutes (all configurable?)
+          - [x] Implem
           - [X] Complete unit tests with coverage
       - [ ] From ID list (query param)
       - [ ] From tag

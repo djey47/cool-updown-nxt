@@ -50,6 +50,7 @@ export async function powerOffForDevicesScheduled(deviceIds: string[]) {
 async function powerOffForDeviceBase(deviceId: string, logger: FastifyBaseLogger, reason: LastPowerAttemptReason) {
   const deviceConfig = getDeviceConfig(deviceId);
   if (!deviceConfig) {
+    logger.error({ action: 'power-off', deviceId, result: 'not-found' }, 'Device not found');
     throw ERROR_DEVICE_NOT_FOUND;
   }
 
@@ -57,7 +58,7 @@ async function powerOffForDeviceBase(deviceId: string, logger: FastifyBaseLogger
   // Don't attempt to power off if ssh configuration is missing
   const deviceDiagContext = AppContext.get().diagnostics[deviceId];
   if (deviceDiagContext?.power.state === PowerStatus.OFF || !deviceConfig.ssh) {
-    logger.info(`(powerOff::powerOffForDeviceBase) NOOP serverId:${deviceId}`);
+    logger.info({ action: 'power-off', deviceId, result: 'noop' }, 'Device is already powered off or SSH is not configured');
     throw ERROR_NOOP;
   }
 
@@ -70,12 +71,11 @@ async function powerOffForDeviceBase(deviceId: string, logger: FastifyBaseLogger
   try {
     const { stdout, stderr } = await shutdownDevice(deviceConfig);
 
-    logger.info(`(powerOff::powerOffForDeviceBase) OK serverId:${deviceId}`);
+    logger.info({ action: 'power-off', deviceId, result: 'success', reason }, 'Power-off command sent');
     
     logger.debug('(powerOff::powerOffForDeviceBase)', { stdout, stderr });
   } catch (sshError) {
-    logger.error(`(powerOff::powerOffForDeviceBase) KO serverId:${deviceId}-${sshError}`);
-
+    logger.error({ action: 'power-off', deviceId, result: 'failure', reason, error: sshError }, 'SSH power-off command failed');
     throw sshError;
   }    
 }
