@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { IoClose } from 'react-icons/io5';
 import { POWER_STATE_CHANGE_REASON_LABELS, POWER_STATE_LABELS } from '../../../common/constants';
-import { prettyFormatDuration } from '../../../helpers/time';
+import { formatDurationInHours, prettyFormatDuration } from '../../../helpers/time';
 import type { ScheduleInfo } from '../../../model/configuration';
 import type {
   DeviceDiagnostics,
@@ -18,7 +18,7 @@ interface DeviceDetailsPanelProps {
   onClose: () => void;
 }
 
-const DetailRow = ({ label, value }: { label: string; value: string | number }) => (
+const DetailRow = ({ label, value }: { label: string; value: ReactNode }) => (
   <div className="flex items-start justify-between gap-4 border-b border-white/10 py-3 last:border-0">
     <dt className="text-sm text-indigo-200/70">{label}</dt>
     <dd className="break-all text-right text-sm font-medium text-white">{value}</dd>
@@ -125,11 +125,29 @@ const DeviceDetailsPanel = ({ deviceInfo, diagnostics, statistics, schedules, on
             />
             <DetailRow
               label="Current uptime"
-              value={uptime ? prettyFormatDuration(uptime.current) : 'Unavailable'}
+              value={uptime ? (
+                <span
+                  aria-label={`${prettyFormatDuration(uptime.current)} (${formatDurationInHours(uptime.current)})`}
+                  className="cursor-help"
+                  tabIndex={0}
+                  title={formatDurationInHours(uptime.current)}
+                >
+                  {prettyFormatDuration(uptime.current)}
+                </span>
+              ) : 'Unavailable'}
             />
             <DetailRow
               label="Total uptime"
-              value={uptime ? prettyFormatDuration(uptime.overall) : 'Unavailable'}
+              value={uptime ? (
+                <span
+                  aria-label={`${prettyFormatDuration(uptime.overall)} (${formatDurationInHours(uptime.overall)})`}
+                  className="cursor-help"
+                  tabIndex={0}
+                  title={formatDurationInHours(uptime.overall)}
+                >
+                  {prettyFormatDuration(uptime.overall)}
+                </span>
+              ) : 'Unavailable'}
             />
           </dl>
         </section>
