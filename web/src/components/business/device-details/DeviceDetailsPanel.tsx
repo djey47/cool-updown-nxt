@@ -12,10 +12,13 @@ import type {
 
 interface DeviceDetailsPanelProps {
   deviceInfo: DeviceInfo;
+  devices: DeviceInfo[];
   diagnostics?: DeviceDiagnostics;
   statistics?: DeviceStatistics;
   schedules: ScheduleInfo[];
   onClose: () => void;
+  onScheduleEnabledChange: (scheduleId: string, enabled: boolean) => void;
+  isScheduleUpdating: boolean;
 }
 
 const DetailRow = ({ label, value }: { label: string; value: ReactNode }) => (
@@ -42,7 +45,7 @@ const StatusBadge = ({ label, status }: { label: string; status: FeatureStatus }
   );
 };
 
-const DeviceDetailsPanel = ({ deviceInfo, diagnostics, statistics, schedules, onClose }: DeviceDetailsPanelProps) => {
+const DeviceDetailsPanel = ({ deviceInfo, devices, diagnostics, statistics, schedules, onClose, onScheduleEnabledChange, isScheduleUpdating }: DeviceDetailsPanelProps) => {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -164,29 +167,46 @@ const DeviceDetailsPanel = ({ deviceInfo, diagnostics, statistics, schedules, on
             return (
               <div className="mb-3 rounded-xl bg-white/[0.04] px-4 py-2 last:mb-0" key={`${deviceInfo.id}-schedule-${index}`}>
                 <div className="flex items-center justify-between gap-3 border-b border-white/10 py-3">
-                  <h4 className="text-sm font-medium text-white">Schedule {index + 1}</h4>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${isActive
-                    ? 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
-                    : 'bg-amber-400/15 text-amber-300 ring-amber-400/30'}`}>
-                    {isActive ? 'active' : 'configured'}
-                  </span>
+                  <h4 className="text-sm font-medium text-white">Schedule {schedule.id || index + 1}</h4>
+                  <div className="flex items-center gap-2">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${isActive
+                      ? 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
+                      : 'bg-amber-400/15 text-amber-300 ring-amber-400/30'}`}>
+                      {isActive ? 'active' : 'temporarily disabled'}
+                    </span>
+                    {schedule.id && (
+                      <button
+                        type="button"
+                        disabled={isScheduleUpdating}
+                        className="rounded-lg px-3 py-1 text-xs font-semibold text-white ring-1 ring-indigo-300/40 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                        onClick={() => onScheduleEnabledChange(schedule.id as string, !schedule.enabled)}
+                      >
+                        {schedule.enabled ? 'Disable' : 'Enable'}
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <dl>
-                  <DetailRow label="Schedule ID" value={schedule.id || `Schedule ${index + 1}`} />
-                  <DetailRow label="Enabled" value={schedule.enabled ? 'Yes' : 'No'} />
-                  <DetailRow label="Assigned devices" value={schedule.deviceIds.length > 0 ? schedule.deviceIds.join(', ') : 'None'} />
+                  <DetailRow
+                    label="Assigned devices"
+                    value={schedule.deviceIds.length > 0
+                      ? schedule.deviceIds.map((deviceId) => (
+                        devices.find((device) => device.id === deviceId)?.network.hostname || deviceId
+                      )).join(', ')
+                      : 'None'}
+                  />
                   <DetailRow label="Power on cron" value={schedule.powerOnCron || 'Not configured'} />
                   <DetailRow label="Power off cron" value={schedule.powerOffCron || 'Not configured'} />
                   {schedule.powerOnExecDates && (
                     <>
                       <DetailRow label="Power on last run" value={schedule.powerOnExecDates.last || 'Never'} />
-                      <DetailRow label="Power on next run" value={schedule.powerOnExecDates.next || 'Unavailable'} />
+                      <DetailRow label="Power on next run" value={schedule.enabled ? (schedule.powerOnExecDates.next || 'Never') : 'Never'} />
                     </>
                   )}
                   {schedule.powerOffExecDates && (
                     <>
                       <DetailRow label="Power off last run" value={schedule.powerOffExecDates.last || 'Never'} />
-                      <DetailRow label="Power off next run" value={schedule.powerOffExecDates.next || 'Unavailable'} />
+                      <DetailRow label="Power off next run" value={schedule.enabled ? (schedule.powerOffExecDates.next || 'Never') : 'Never'} />
                     </>
                   )}
                 </dl>

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { showAlert } from 'tailwind-toastify';
 import Card from '../../atoms/card/Card';
@@ -6,7 +6,7 @@ import CardContent from '../../atoms/card/card-content/CardContent';
 import { getDiagnosticsForDevice } from '../../../api/diagnostics';
 import { getStatisticsForDevice } from '../../../api/statistics';
 import { postPowerOffForDevice, postPowerOnForDevice } from '../../../api/power';
-import { getSchedulesForDevice } from '../../../api/schedules';
+import { getSchedulesForDevice, patchScheduleEnabled } from '../../../api/schedules';
 import DropDownMenu, { type DropDownMenuItem } from '../../atoms/dropdown-menu/DropDownMenu';
 import DeviceDetailsPanel from '../device-details/DeviceDetailsPanel';
 import PowerItemButton from '../power-item-button/PowerItemButton';
@@ -23,11 +23,13 @@ import './Device.css';
 
 interface DeviceProps {
   deviceInfo: DeviceInfo;
+  devices: DeviceInfo[];
   onShowLogs: (deviceInfo: DeviceInfo) => void;
   schedules: ScheduleInfo[];
 }
 
-const Device = ({ deviceInfo, onShowLogs, schedules }: DeviceProps) => {
+const Device = ({ deviceInfo, devices, onShowLogs, schedules }: DeviceProps) => {
+  const queryClient = useQueryClient();
   const [isDetailsPanelOpen, setDetailsPanelOpen] = useState(false);
   const [isPerformingPowerOn, setPerformingPowerOn] = useState(false);
   const [isPerformingPowerOff, setPerformingPowerOff] = useState(false);
@@ -49,6 +51,18 @@ const Device = ({ deviceInfo, onShowLogs, schedules }: DeviceProps) => {
     queryFn: ({ queryKey }) => getSchedulesForDevice(String(queryKey[1])),
   });
 
+  const scheduleMutation = useMutation({
+    mutationFn: ({ scheduleId, enabled }: { scheduleId: string; enabled: boolean }) => (
+      patchScheduleEnabled(scheduleId, enabled)
+    ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['device-schedules', deviceId] });
+    },
+    onError: () => {
+      showAlert('error', 'Schedule', 'Unable to change schedule state');
+    },
+  });
+
   const devicePowerState = diagsQueryData?.power?.state || STATUS_UNAVAIL;
   const deviceLastPowerChangeReason = diagsQueryData?.power?.lastStateChangeReason || REASON_NONE;
 
@@ -58,8 +72,6 @@ const Device = ({ deviceInfo, onShowLogs, schedules }: DeviceProps) => {
     const infoCommandMessage = `Operation is still in progress for ${deviceLabel}`;
     const successCommandMessage = `Command has been sent to device ${deviceLabel}`;
 
-    // We first display toast notifications and update state as some power operations (namely OFF via SSH) don't resolve
-    // until services are closed remote-side.
     if (devicePowerState === 'off') {
       if (isPerformingPowerOn) {
         showAlert('info', 'Power ON', infoCommandMessage);
@@ -205,10 +217,13 @@ const Device = ({ deviceInfo, onShowLogs, schedules }: DeviceProps) => {
       {isDetailsPanelOpen && (
         <DeviceDetailsPanel
           deviceInfo={deviceInfo}
+          devices={devices}
           diagnostics={diagsQueryData}
           statistics={statsQueryData}
           schedules={effectiveSchedules}
           onClose={() => setDetailsPanelOpen(false)}
+          onScheduleEnabledChange={(scheduleId, enabled) => scheduleMutation.mutate({ scheduleId, enabled })}
+          isScheduleUpdating={scheduleMutation.isPending}
         />
       )}
     </>

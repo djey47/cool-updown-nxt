@@ -1,4 +1,4 @@
-import { schedules, schedulesForDevice } from './schedules';
+import { schedules, schedulesForDevice, setScheduleEnabled } from './schedules';
 import { replyWithJson } from '../../common/api';
 import { AppContext } from '../../common/context';
 import { getDefaultContext, getDefaultDeviceConfig, getMockedCronJob, getMockedFastifyReply } from '../../helpers/testing/mockObjects';
@@ -169,6 +169,53 @@ describe('Schedules service', () => {
       schedulesForDevice('0', defaultReply);
 
       // then
+      expect(replyWithJsonMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('setScheduleEnabled function', () => {
+    const contextWithSchedule: Context = {
+      ...defaultContext,
+      schedules: [{
+        ...scheduleForPowerOff,
+      }, {
+        id: 'sch-1',
+        cronJobs: {},
+        deviceIds: ['1'],
+        enabled: true,
+        powerOnCron: '0 0 * * *',
+        powerOffCron: '30 0 * * *',
+      }],
+    };
+
+    it('should enable schedule and start its cron job', () => {
+      const startSpy = jest.spyOn(defaultJob, 'start').mockImplementation(jest.fn());
+      mockGetContext.mockReturnValue({ ...contextWithSchedule });
+
+      setScheduleEnabled('sch-0', true, defaultReply);
+
+      expect(contextWithSchedule.schedules[0].enabled).toBe(true);
+      expect(startSpy).toHaveBeenCalled();
+      expect(replyWithJsonMock).toHaveBeenCalledWith(defaultReply);
+    });
+
+    it('should disable schedule and stop its cron job', () => {
+      const stopMock = jest.fn();
+      (defaultJob as unknown as { stop: () => void }).stop = stopMock;
+      mockGetContext.mockReturnValue({ ...contextWithSchedule });
+
+      setScheduleEnabled('sch-0', false, defaultReply);
+
+      expect(contextWithSchedule.schedules[0].enabled).toBe(false);
+      expect(stopMock).toHaveBeenCalled();
+      expect(replyWithJsonMock).toHaveBeenCalledWith(defaultReply);
+    });
+
+    it('should reject an unknown schedule', () => {
+      mockGetContext.mockReturnValue({ ...defaultContext });
+
+      setScheduleEnabled('unknown', false, defaultReply);
+
       expect(replyWithJsonMock).not.toHaveBeenCalled();
     });
   });

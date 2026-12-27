@@ -26,6 +26,7 @@ const Devices = ({ onShowLogs }: DevicesProps) => {
         return (
           <Device
             deviceInfo={deviceInfo}
+            devices={config.devices}
             key={deviceInfo.id}
             onShowLogs={onShowLogs}
             schedules={deviceSchedules}
