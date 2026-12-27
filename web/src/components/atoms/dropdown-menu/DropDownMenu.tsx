@@ -48,11 +48,18 @@ const DropDownMenu = ({ items }: DropDownMenuProps) => {
         <IoEllipsisVerticalSharp />
       </Button>
       {isDropDownMenuVisible && (
-      <div className="absolute top-0 left-full bg-white divide-y divide-gray-100 rounded-lg shadow w-44 dark:bg-indigo-300/75">
+      <div className="absolute z-50 top-0 left-full w-44 rounded-lg bg-white shadow-xl ring-1 ring-black/10 divide-y divide-gray-100 dark:bg-indigo-300/75">
         <ul className="py-2 text-sm text-gray-700 dark:text-gray-200" aria-labelledby="deviceDropdownCta">
           {items.map((mi) => (
             <li key={mi.label}>
-              <button type="button" onClick={handleMenuAction(mi.clickHandler)} className="block w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-indigo-900 dark:hover:text-white cursor-pointer">{mi.label}</button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleMenuAction(mi.clickHandler)}
+                className="block w-full cursor-pointer px-4 py-2 text-left transition-colors hover:bg-indigo-200 hover:text-indigo-950 focus:bg-indigo-200 focus:text-indigo-950 focus:outline-none active:bg-indigo-300"
+              >
+                {mi.label}
+              </button>
             </li>
           ))}
         </ul>
