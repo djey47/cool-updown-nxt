@@ -20,9 +20,7 @@ export async function logs(maxNbEvents: number | undefined, reply: FastifyReply)
   const logFilePath = loggerConfig.file;
   const logsFileStats = await stat(logFilePath);
   const logsContents = await readLogs(logFilePath);
-  
-  console.log('logs::logs', { maxNbEvents, logsContents });
-  
+
   const logs = parseLogs(logsContents);
   const limitedLogs = applyEventLimit(logs, maxNbEvents);
 
