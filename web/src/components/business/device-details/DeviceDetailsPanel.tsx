@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
-import { IoClose } from 'react-icons/io5';
+import { IoClose, IoPowerSharp } from 'react-icons/io5';
+import { MdHttp, MdNetworkPing, MdTerminal } from 'react-icons/md';
 import { POWER_STATE_CHANGE_REASON_LABELS, POWER_STATE_LABELS } from '../../../common/constants';
 import { formatDurationInHours, prettyFormatDuration } from '../../../helpers/time';
 import type { ScheduleInfo } from '../../../model/configuration';
@@ -29,15 +30,29 @@ const DetailRow = ({ label, value }: { label: string; value: ReactNode }) => (
 );
 
 const StatusBadge = ({ label, status }: { label: string; status: FeatureStatus }) => {
+  const Icon = label === 'Ping'
+    ? MdNetworkPing
+    : label === 'HTTP'
+      ? MdHttp
+      : MdTerminal;
+
   const colorClass = status === 'ok'
     ? 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
     : status === 'ko'
       ? 'bg-rose-400/15 text-rose-300 ring-rose-400/30'
       : 'bg-slate-400/15 text-slate-300 ring-slate-400/30';
+  const iconColorClass = status === 'ok'
+    ? 'text-lime-400'
+    : status === 'ko'
+      ? 'text-red-500'
+      : 'text-slate-400';
 
   return (
     <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-4 py-3">
-      <span className="text-sm text-indigo-100">{label}</span>
+      <span className="flex items-center gap-2 text-sm text-indigo-100">
+        <Icon aria-hidden="true" className={`text-lg ${iconColorClass}`} />
+        {label}
+      </span>
       <span className={`rounded-full px-2.5 py-1 text-xs font-semibold uppercase ring-1 ${colorClass}`}>
         {status}
       </span>
@@ -108,7 +123,19 @@ const DeviceDetailsPanel = ({ deviceInfo, devices, diagnostics, statistics, sche
         <section className="mb-7" aria-labelledby="device-services-heading">
           <h3 className="mb-2 text-sm font-semibold text-white" id="device-services-heading">Services</h3>
           <dl className="rounded-xl bg-white/[0.04] px-4">
-            <DetailRow label="HTTP URL" value={httpUrl} />
+            <DetailRow
+              label="HTTP URL"
+              value={httpUrl === 'Not configured' ? httpUrl : (
+                <a
+                  className="text-indigo-300 underline decoration-indigo-400/50 underline-offset-4 transition hover:text-white hover:decoration-indigo-200"
+                  href={httpUrl}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  {httpUrl}
+                </a>
+              )}
+            />
             <DetailRow label="HTTP response" value={diagnostics?.http.data?.statusCode ?? 'Unavailable'} />
             <DetailRow label="SSH" value={deviceInfo.ssh ? 'Configured' : 'Not configured'} />
             {deviceInfo.ssh?.port && <DetailRow label="SSH port" value={deviceInfo.ssh.port} />}
@@ -120,7 +147,21 @@ const DeviceDetailsPanel = ({ deviceInfo, devices, diagnostics, statistics, sche
           <dl className="rounded-xl bg-white/[0.04] px-4">
             <DetailRow
               label="Power state"
-              value={POWER_STATE_LABELS[diagnostics?.power.state || 'n/a']}
+              value={(() => {
+                const powerState = diagnostics?.power.state || 'n/a';
+                const powerIconClass = powerState === 'on'
+                  ? 'text-lime-500'
+                  : powerState === 'off'
+                    ? 'text-red-500'
+                    : 'text-slate-400';
+
+                return (
+                  <span className="inline-flex items-center gap-2">
+                    <IoPowerSharp aria-hidden="true" className={`text-lg ${powerIconClass}`} />
+                    {POWER_STATE_LABELS[powerState]}
+                  </span>
+                );
+              })()}
             />
             <DetailRow
               label="Last power change"
