@@ -4,14 +4,16 @@ import { getMockedFastifyReply } from '../../helpers/testing/mockObjects';
 import { powerOffForDevice, powerOffForDevicesScheduled } from './powerOff';
 import resetMocks from '../../../config/jest/resetMocks';
 import { type ExecOptions, sshExec } from '../../helpers/ssh';
+import { ping } from '../../helpers/systemGateway';
 
 import type { SSHExecCommandResponse } from 'node-ssh';
 import { DeviceConfig } from '../../models/configuration';
 import { getDeviceConfig } from '../../common/configuration';
-import { PowerStatus } from '../../models/common';
+import { FeatureStatus, PowerStatus } from '../../models/common';
 
 jest.mock('../../common/api');
 jest.mock('../../helpers/ssh');
+jest.mock('../../helpers/systemGateway');
 jest.mock('../../common/logger', () => ({
   coreLogger: {
     debug: jest.fn(),
@@ -24,6 +26,7 @@ const replyWithJsonMock = replyWithJson as jest.Mock;
 const replyWithItemNotFoundMock = replyWithItemNotFound as jest.Mock;
 const replyWithInternalErrorMock = replyWithInternalError as jest.Mock;
 const sshExecMock = sshExec as jest.Mock<Promise<SSHExecCommandResponse>, [c: string, dc: DeviceConfig, o: ExecOptions]>;
+const pingMock = ping as jest.Mock;
 
 describe('powerOff service', () => {
   const codeMock = jest.fn();
@@ -38,6 +41,7 @@ describe('powerOff service', () => {
     replyWithItemNotFoundMock.mockReset();
     replyWithInternalErrorMock.mockReset();
     sshExecMock.mockReset();
+    pingMock.mockReset();
 
     sshExecMock.mockResolvedValue({
       stdout: 'stdout',
@@ -45,6 +49,10 @@ describe('powerOff service', () => {
       code: 0,
       signal: null,
     });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   describe('powerOffForDevice async function', () => {
@@ -134,6 +142,22 @@ describe('powerOff service', () => {
 
       // then
       expect(replyWithInternalErrorMock).toHaveBeenCalledWith(defaultReply, 'Unable to perform shutdown via SSH: SSH command error');
+    });
+
+    it('should retry after the configured delay while the device remains reachable', async () => {
+      jest.useFakeTimers();
+      pingMock.mockResolvedValue({ status: FeatureStatus.OK });
+
+      await powerOffForDevice('0', defaultReply);
+      expect(sshExecMock).toHaveBeenCalledTimes(1);
+
+      await jest.advanceTimersByTimeAsync(30000);
+      expect(pingMock).toHaveBeenCalledWith('my-nas', 1);
+      expect(sshExecMock).toHaveBeenCalledTimes(2);
+
+      pingMock.mockResolvedValue({ status: FeatureStatus.KO });
+      await jest.advanceTimersByTimeAsync(30000);
+      expect(sshExecMock).toHaveBeenCalledTimes(2);
     });
   });
 

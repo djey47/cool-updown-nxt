@@ -13,6 +13,8 @@ export interface AppConfig {
   host: string;
   port: number;
   diagnosticsIntervalMs: number;
+  shutdownRetryDelayMs: number;
+  shutdownRetryAttempts: number;
 }
 
 export interface AuthConfig {

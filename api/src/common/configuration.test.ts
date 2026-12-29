@@ -7,7 +7,11 @@ describe('Common Configuration functions', () => {
       const actual = getConfig();
 
       // then
-      expect(actual.app).toEqual(expect.objectContaining({ diagnosticsIntervalMs: 0 }));
+      expect(actual.app).toEqual(expect.objectContaining({
+        diagnosticsIntervalMs: 0,
+        shutdownRetryDelayMs: 30000,
+        shutdownRetryAttempts: 3,
+      }));
       expect(actual).toHaveProperty('get');
       expect(actual).toHaveProperty('has');
       expect(actual).toHaveProperty('util');
@@ -20,7 +24,11 @@ describe('Common Configuration functions', () => {
       const actual = getBaseConfig();
 
       // then
-      expect(actual.app).toEqual(expect.objectContaining({ diagnosticsIntervalMs: 0 }));
+      expect(actual.app).toEqual(expect.objectContaining({
+        diagnosticsIntervalMs: 0,
+        shutdownRetryDelayMs: 30000,
+        shutdownRetryAttempts: 3,
+      }));
       expect(actual).not.toHaveProperty('get');
       expect(actual).not.toHaveProperty('has');
       expect(actual).not.toHaveProperty('util');

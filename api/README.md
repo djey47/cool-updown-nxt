@@ -50,7 +50,9 @@ Default configuration is defined in `api/config/default.json` file.
     },
     "port": 3001,
     "host": "127.0.0.1",
-    "diagnosticsIntervalMs": "60000"
+    "diagnosticsIntervalMs": "60000",
+    "shutdownRetryDelayMs": 30000,
+    "shutdownRetryAttempts": 3
   },
   "devices": [{
     "network": {
@@ -92,6 +94,8 @@ To override settings, create a copy to `api/config/production.json` file and mak
 | `. port`| TCP port to be used by the service in production mode | 3001 |
 | `. host`| IP address to which the server will listen from requests in production mode | 127.0.0.1 |
 | `. diagnosticsIntervalMs`| Specifies time interval (in milliseconds) between a completed diagnostics processing and the next one | 60000 |
+| `. shutdownRetryDelayMs`| Time to wait before checking whether a shutdown succeeded and retrying if the device is still reachable | 30000 |
+| `. shutdownRetryAttempts`| Number of additional SSH shutdown attempts when the device remains reachable | 3 |
 | `devices` | List of monitored devices as configured below |  |
 | `. network`| Network related parameters, see below: |  |
 | `.. broadcastIpAddress`| Broadcast IP address (mandatory for WOL) | / |
@@ -229,7 +233,9 @@ Returns loaded configuration.
     "app": {
       "port": 3001,
       "host": "127.0.0.1",
-      "diagnosticsIntervalMs": 60000
+      "diagnosticsIntervalMs": 60000,
+      "shutdownRetryDelayMs": 30000,
+      "shutdownRetryAttempts": 3
     },
     "devices": [{
       "network": {
