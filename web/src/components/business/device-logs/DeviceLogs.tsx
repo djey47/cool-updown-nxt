@@ -21,6 +21,7 @@ const deviceActionEndpoints = new Set(['power-on', 'power-off']);
 const DeviceLogs = ({ deviceId, deviceName, onBackToDevices }: DeviceLogsProps) => {
   const [maxNbEvents, setMaxNbEvents] = useState(100);
   const [selectedLevel, setSelectedLevel] = useState<ServerLogLevel | 'all'>('all');
+  const [textFilter, setTextFilter] = useState('');
   const { data, error, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['server-logs', deviceId, maxNbEvents],
     queryFn: () => getServerLogs(maxNbEvents, deviceId),
@@ -31,7 +32,8 @@ const DeviceLogs = ({ deviceId, deviceName, onBackToDevices }: DeviceLogsProps) 
     ? filterLogsForDevice(data?.logs ?? [], deviceId)
     : data?.logs ?? [];
   const filteredLogs = deviceScopedLogs.filter((entry) =>
-    selectedLevel === 'all' || entry.level === selectedLevel,
+    (selectedLevel === 'all' || entry.level === selectedLevel) &&
+    matchesTextFilter(entry, textFilter),
   );
 
   return (
@@ -53,6 +55,16 @@ const DeviceLogs = ({ deviceId, deviceName, onBackToDevices }: DeviceLogsProps) 
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <label className="flex items-center gap-2">
+            Contains
+            <input
+              type="search"
+              className="w-48 rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100 placeholder:text-slate-500"
+              value={textFilter}
+              onChange={(event) => setTextFilter(event.target.value)}
+              placeholder="Text, path, or client IP"
+            />
+          </label>
+          <label className="flex items-center gap-2">
             Level
             <select
               className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-slate-100"
@@ -70,7 +82,7 @@ const DeviceLogs = ({ deviceId, deviceName, onBackToDevices }: DeviceLogsProps) 
               value={maxNbEvents}
               onChange={(event) => setMaxNbEvents(Number(event.target.value))}
             >
-              {[100, 250, 500].map((limit) => <option key={limit} value={limit}>{limit}</option>)}
+              {[100, 250, 500, 1000].map((limit) => <option key={limit} value={limit}>{limit}</option>)}
             </select>
           </label>
           <Button
@@ -99,7 +111,7 @@ const DeviceLogs = ({ deviceId, deviceName, onBackToDevices }: DeviceLogsProps) 
       {!isLoading && !error && filteredLogs.length === 0 && (
         <p className="rounded border border-slate-800 p-4 text-slate-400">
           {data?.logs.length
-            ? 'No logs match this level.'
+            ? 'No logs match the selected filters.'
             : deviceId ? 'No action logs available for this device.' : 'No logs available.'}
         </p>
       )}
@@ -155,6 +167,14 @@ function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function matchesTextFilter(entry: ServerLogEntry, filter: string) {
+  const normalizedFilter = filter.trim().toLocaleLowerCase();
+  if (!normalizedFilter) return true;
+
+  return [entry.message, entry.request?.url, entry.request?.remoteAddress]
+    .some((value) => value?.toLocaleLowerCase().includes(normalizedFilter));
 }
 
 function filterLogsForDevice(logs: ServerLogEntry[], deviceId: string) {

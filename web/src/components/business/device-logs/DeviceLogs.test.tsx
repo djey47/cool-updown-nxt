@@ -1,0 +1,44 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import DeviceLogs from './DeviceLogs';
+
+const mockLogsResponse = {
+  entryCount: 3,
+  totalEntryCount: 3,
+  fileSizeBytes: 1024,
+  logs: [
+    {
+      time: 1,
+      message: 'Unable to turn on device',
+      request: { method: 'POST', url: '/api/power-on/device-1', hostname: 'server', remoteAddress: '192.168.1.10', remotePort: 1234 },
+    },
+    {
+      time: 2,
+      message: 'Configuration updated',
+      request: { method: 'GET', url: '/api/config', hostname: 'server', remoteAddress: '10.0.0.2', remotePort: 5678 },
+    },
+    {
+      time: 3,
+      message: 'Background task completed',
+    },
+  ],
+};
+
+jest.mock('@tanstack/react-query', () => ({
+  useQuery: () => ({ data: mockLogsResponse, error: null, isLoading: false, isFetching: false, refetch: jest.fn() }),
+}));
+
+describe('DeviceLogs text filter', () => {
+  it.each([
+    ['message text', 'unable to TURN', 'Unable to turn on device'],
+    ['request path', '/API/POWER-ON', 'Unable to turn on device'],
+    ['client IP', '192.168.1.10', 'Unable to turn on device'],
+  ])('filters entries by %s, without case sensitivity', (_field, query, expectedMessage) => {
+    render(<DeviceLogs />);
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Contains' }), { target: { value: query } });
+
+    expect(screen.getByText(expectedMessage)).toBeTruthy();
+    expect(screen.queryByText('Configuration updated')).toBeNull();
+    expect(screen.queryByText('Background task completed')).toBeNull();
+  });
+});
