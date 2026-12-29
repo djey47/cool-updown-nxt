@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import path from 'path';
 import globalMocks from '../../../config/jest/globalMocks';
 import { replyWithJson } from '../../common/api';
 import { getFileStats, getMockedFastifyReply } from '../../helpers/testing/mockObjects';
@@ -17,12 +20,18 @@ describe('logs service', () => {
   const codeMock = jest.fn();
   const sendMock = jest.fn();
   const defaultReply = getMockedFastifyReply(codeMock, sendMock);
+  const tempDir = mkdtempSync(path.join(tmpdir(), 'cool-updown-logs-'));
+  const logFilePath = path.join(tempDir, 'app.log');
+
+  afterAll(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
 
   describe('logs async function', () => {
     const defaultLoggerConfig: FastifyLoggerOptions = {};
     const loggerConfigToFile: FastifyLoggerOptions = {
       ...defaultLoggerConfig,
-      file: '/tmp/app.log',
+      file: logFilePath,
     };
 
     it('should send logs from file', async () => {
@@ -31,7 +40,7 @@ describe('logs service', () => {
       fsMock.stat.mockResolvedValue(getFileStats(2500));
       const logContents = `{"level":30,"time":1697222344880,"pid":5493,"hostname":"host","reqId":"req-1","req":{"method":"GET","url":"/","hostname":"localhost:3000","remoteAddress":"127.0.0.1","remotePort":44316},"msg":"message1"}\n
       {"level":40,"time":1697222344882,"pid":5493,"hostname":"host","reqId":"req-1","res":{"statusCode":200},"responseTime":1.8060580000746995,"msg":"message2"}`;
-      fsMock.readFile.mockResolvedValue(logContents);
+      writeFileSync(logFilePath, logContents);
 
       // when
       await logs(undefined, defaultReply);
@@ -76,7 +85,7 @@ describe('logs service', () => {
       fsMock.stat.mockResolvedValue(getFileStats(2500));
       const logContents = `{"level":30,"time":1697222344880,"pid":5493,"hostname":"host","reqId":"req-1","req":{"method":"GET","url":"/","hostname":"localhost:3000","remoteAddress":"127.0.0.1","remotePort":44316},"msg":"message1"}\n
       {"level":40,"time":1697222344882,"pid":5493,"hostname":"host","reqId":"req-1","res":{"statusCode":200},"responseTime":1.8060580000746995,"msg":"message2"}`;
-      fsMock.readFile.mockResolvedValue(logContents);
+      writeFileSync(logFilePath, logContents);
 
       // when
       await logs(1, defaultReply);
@@ -101,12 +110,32 @@ describe('logs service', () => {
       expect(replyWithJsonMock).toHaveBeenCalledWith(defaultReply, expectedOutput);
     });
 
+    it('should stream large log files and cap the default response', async () => {
+      getLoggerConfigMock.mockReturnValue(loggerConfigToFile);
+      fsMock.stat.mockResolvedValue(getFileStats(2500));
+      const records = Array.from({ length: 1500 }, (_value, index) => JSON.stringify({
+        level: 30,
+        time: index,
+        msg: `message${index}`,
+      }));
+      records.splice(750, 0, 'incomplete log line');
+      writeFileSync(logFilePath, records.join('\n'));
+
+      await logs(undefined, defaultReply);
+
+      const response = (replyWithJsonMock.mock.calls.at(-1)?.[1]) as LogsResponse;
+      expect(response.totalEntryCount).toBe(1500);
+      expect(response.entryCount).toBe(100);
+      expect(response.logs[0].time).toBe(1499);
+      expect(response.logs.at(-1)?.time).toBe(1400);
+    });
+
     it('should send logs from file with unsupported log level', async () => {
       // given
       getLoggerConfigMock.mockReturnValue(loggerConfigToFile);
       fsMock.stat.mockResolvedValue(getFileStats(2500));
       const logContents = '{"level":0,"time":1697222344880,"pid":5493,"hostname":"host","reqId":"req-1","req":{"method":"GET","url":"/","hostname":"localhost:3000","remoteAddress":"127.0.0.1","remotePort":44316},"msg":"message1"}\n';
-      fsMock.readFile.mockResolvedValue(logContents);
+      writeFileSync(logFilePath, logContents);
 
       // when
       await logs(undefined, defaultReply);
@@ -149,7 +178,7 @@ describe('logs service', () => {
     it('should only return logs associated with the requested device', async () => {
       getLoggerConfigMock.mockReturnValue(loggerConfigToFile);
       fsMock.stat.mockResolvedValue(getFileStats(2500));
-      fsMock.readFile.mockResolvedValue([
+      writeFileSync(logFilePath, [
         JSON.stringify({ level: 30, time: 100, reqId: 'req-0', req: { method: 'POST', url: '/power-on/0' }, msg: 'request' }),
         JSON.stringify({ level: 30, time: 101, reqId: 'req-0', deviceId: '0', action: 'power-on', result: 'success', msg: 'Power-on command sent' }),
         JSON.stringify({ level: 30, time: 102, reqId: 'req-0', res: { statusCode: 204 }, msg: 'response' }),
