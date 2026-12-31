@@ -1,35 +1,46 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DeviceLogs from './DeviceLogs';
 
-const mockLogsResponse = {
-  entryCount: 3,
-  totalEntryCount: 3,
-  fileSizeBytes: 1024,
-  logs: [
-    {
-      time: 1,
-      message: 'Unable to turn on device',
-      level: 'info' as const,
-      request: { method: 'POST', url: '/api/power-on/device-1', hostname: 'server', remoteAddress: '192.168.1.10', remotePort: 1234 },
-    },
-    {
-      time: 2,
-      message: 'Configuration updated',
-      request: { method: 'GET', url: '/api/config', hostname: 'server', remoteAddress: '10.0.0.2', remotePort: 5678 },
-    },
-    {
-      time: 3,
-      message: 'Background task completed',
-      level: 'error' as const,
-    },
-  ],
-};
+const { mockUseQuery } = vi.hoisted(() => ({ mockUseQuery: vi.fn() }));
 
-jest.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: mockLogsResponse, error: null, isLoading: false, isFetching: false, refetch: jest.fn() }),
+vi.mock('@tanstack/react-query', () => ({
+  useQuery: mockUseQuery,
 }));
 
 describe('DeviceLogs text filter', () => {
+  beforeEach(() => {
+    mockUseQuery.mockReturnValue({
+      data: {
+        entryCount: 3,
+        totalEntryCount: 3,
+        fileSizeBytes: 1024,
+        logs: [
+          {
+            time: 1,
+            message: 'Unable to turn on device',
+            level: 'info',
+            request: { method: 'POST', url: '/api/power-on/device-1', hostname: 'server', remoteAddress: '192.168.1.10', remotePort: 1234 },
+          },
+          {
+            time: 2,
+            message: 'Configuration updated',
+            request: { method: 'GET', url: '/api/config', hostname: 'server', remoteAddress: '10.0.0.2', remotePort: 5678 },
+          },
+          {
+            time: 3,
+            message: 'Background task completed',
+            level: 'error',
+          },
+        ],
+      },
+      error: null,
+      isLoading: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    });
+  });
+
   it.each([
     ['message text', 'unable to TURN', 'Unable to turn on device'],
     ['request path', '/API/POWER-ON', 'Unable to turn on device'],

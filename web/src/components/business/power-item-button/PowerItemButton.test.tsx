@@ -1,11 +1,12 @@
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PowerItemButton from './PowerItemButton';
 import Button from '../../atoms/button/Button';
 
 type ButtonProps = React.ComponentProps<typeof Button>;
 
-jest.mock('../../atoms/button/Button', () => {
+vi.mock('../../atoms/button/Button', () => {
   // Simple Button mock that renders a real <button> so we can interact with it in tests
   return {
     __esModule: true,
@@ -17,14 +18,14 @@ jest.mock('../../atoms/button/Button', () => {
   };
 });
 
-const onPowerActionMock = jest.fn();
+const onPowerActionMock = vi.fn();
 
 describe('PowerItemButton', () => {
   const findIcon = (container: HTMLElement) =>
     container.querySelector('svg.device-power-cta') as SVGElement | null;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('applies "is-on" when devicePowerState is "on" and no operation is running', () => {
