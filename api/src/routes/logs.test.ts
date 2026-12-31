@@ -1,4 +1,3 @@
-import { FastifyReply } from 'fastify/types/reply';
 import { getMockedFastifyApp, getMockedFastifyReply, getMockedRequestWithLogsQueryParameters } from '../helpers/testing/mockObjects';
 import { logs } from '../services/logs/logs';
 import { logsRoutes } from './logs';

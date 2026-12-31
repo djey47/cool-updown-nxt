@@ -14,7 +14,7 @@ jest.mock('../../common/api');
 jest.mock('../../common/context');
 
 const defaultJob = getMockedCronJob();
-const lastDateMock = defaultJob.lastDate as jest.Mock<Date, []>;
+const lastDateMock = defaultJob.lastDate as jest.Mock<Date | null, []>;
 const nextDateMock = defaultJob.nextDate as jest.Mock;
 const replyWithJsonMock = replyWithJson as jest.Mock;
 const mockGetContext = AppContext.get as jest.Mock<Context, []>;
@@ -105,6 +105,22 @@ describe('Schedules service', () => {
         },
       };
       expect(replyWithJsonMock).toHaveBeenCalledWith(defaultReply, expectedOutput);
+    });
+
+    it('should omit the last execution date when a cron job has never run', () => {
+      lastDateMock.mockReturnValue(null);
+      mockGetContext.mockReturnValue({
+        ...contextWithSchedule,
+        schedules: [{ ...scheduleForPowerOn }],
+      });
+
+      schedules(defaultReply);
+
+      const response = replyWithJsonMock.mock.calls.at(-1)?.[1] as SchedulesResponse;
+      expect(response.schedules['sch-0'].powerOnExecDates).toEqual({
+        last: undefined,
+        next: formatISO(NOW),
+      });
     });
   });
 
@@ -216,6 +232,18 @@ describe('Schedules service', () => {
 
       setScheduleEnabled('unknown', false, defaultReply);
 
+      expect(replyWithJsonMock).not.toHaveBeenCalled();
+    });
+
+    it('should reject an enabled value that is not a boolean', () => {
+      codeMock.mockReset();
+      sendMock.mockReset();
+      codeMock.mockReturnValue(defaultReply);
+
+      setScheduleEnabled('sch-0', 'yes' as unknown as boolean, defaultReply);
+
+      expect(codeMock).toHaveBeenCalledWith(400);
+      expect(sendMock).toHaveBeenCalledWith({ errorMessage: 'Enabled must be a boolean' });
       expect(replyWithJsonMock).not.toHaveBeenCalled();
     });
   });

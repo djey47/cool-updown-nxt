@@ -5,6 +5,7 @@ import { powerOffForDevice, powerOffForDevicesScheduled } from './powerOff';
 import resetMocks from '../../../config/jest/resetMocks';
 import { type ExecOptions, sshExec } from '../../helpers/ssh';
 import { ping } from '../../helpers/systemGateway';
+import { coreLogger } from '../../common/logger';
 
 import type { SSHExecCommandResponse } from 'node-ssh';
 import { DeviceConfig } from '../../models/configuration';
@@ -27,6 +28,7 @@ const replyWithItemNotFoundMock = replyWithItemNotFound as jest.Mock;
 const replyWithInternalErrorMock = replyWithInternalError as jest.Mock;
 const sshExecMock = sshExec as jest.Mock<Promise<SSHExecCommandResponse>, [c: string, dc: DeviceConfig, o: ExecOptions]>;
 const pingMock = ping as jest.Mock;
+const coreLoggerErrorMock = coreLogger.error as jest.Mock;
 
 describe('powerOff service', () => {
   const codeMock = jest.fn();
@@ -42,6 +44,7 @@ describe('powerOff service', () => {
     replyWithInternalErrorMock.mockReset();
     sshExecMock.mockReset();
     pingMock.mockReset();
+    coreLoggerErrorMock.mockReset();
 
     sshExecMock.mockResolvedValue({
       stdout: 'stdout',
@@ -159,15 +162,37 @@ describe('powerOff service', () => {
       await jest.advanceTimersByTimeAsync(30000);
       expect(sshExecMock).toHaveBeenCalledTimes(2);
     });
+
+    it('should log retry failures and stop retrying after the configured attempt limit', async () => {
+      jest.useFakeTimers();
+      pingMock.mockResolvedValue({ status: FeatureStatus.OK });
+      sshExecMock
+        .mockResolvedValueOnce({ stdout: 'stdout', stderr: 'stderr', code: 0, signal: null })
+        .mockRejectedValue('retry SSH error');
+
+      const loggerErrorMock = jest.spyOn(defaultReply.log, 'error');
+      loggerErrorMock.mockClear();
+
+      await powerOffForDevice('0', defaultReply);
+      await jest.advanceTimersByTimeAsync(90000);
+
+      expect(pingMock).toHaveBeenCalledTimes(3);
+      expect(sshExecMock).toHaveBeenCalledTimes(4);
+      expect(loggerErrorMock).toHaveBeenCalledTimes(3);
+      expect(loggerErrorMock).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'power-off', result: 'retry-failure' }),
+        'SSH power-off retry failed',
+      );
+    });
   });
 
   describe('powerOffForDevicesScheduled async function', () => {
-    it('should shutdown device and update diags context', () => {
+    it('should shutdown device and update diags context', async () => {
       // given
       const deviceConfig = getDeviceConfig('0');
 
       // when
-      powerOffForDevicesScheduled(['0']);
+      await powerOffForDevicesScheduled(['0']);
 
       // then
       const { power: { lastStopAttempt } } = AppContext.get().diagnostics['0'];
@@ -177,6 +202,15 @@ describe('powerOff service', () => {
         'sudo -bS shutdown -h 1',
         deviceConfig,
         { password: 'pwd', exitOnFinished: true });
+    });
+
+    it('should log when a scheduled shutdown fails', async () => {
+      await powerOffForDevicesScheduled(['missing-device']);
+
+      expect(coreLoggerErrorMock).toHaveBeenCalledWith(
+        '(powerOffForDevicesScheduled) error when attempting scheduled power OFF operation',
+      );
+      expect(sshExecMock).not.toHaveBeenCalled();
     });
   });
 });

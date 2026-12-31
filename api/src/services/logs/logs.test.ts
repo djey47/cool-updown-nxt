@@ -110,6 +110,65 @@ describe('logs service', () => {
       expect(replyWithJsonMock).toHaveBeenCalledWith(defaultReply, expectedOutput);
     });
 
+    it('should retain the newest entries and map supported Pino levels', async () => {
+      getLoggerConfigMock.mockReturnValue(loggerConfigToFile);
+      fsMock.stat.mockResolvedValue(getFileStats(2500));
+      writeFileSync(logFilePath, [
+        { level: 60, time: 600, msg: 'fatal' },
+        { level: 50, time: 500, msg: 'error' },
+        { level: 40, time: 400, msg: 'warn' },
+        { level: 30, time: 300, msg: 'info' },
+        { level: 20, time: 200, msg: 'debug' },
+        { level: 10, time: 100, msg: 'old trace' },
+        { level: 0, time: 50, msg: 'old unsupported' },
+        { level: 10, time: 700, msg: 'trace' },
+      ].map((entry) => JSON.stringify(entry)).join('\n'));
+
+      await logs(6, defaultReply);
+
+      const response = replyWithJsonMock.mock.calls.at(-1)?.[1] as LogsResponse;
+      expect(response.totalEntryCount).toBe(8);
+      expect(response.logs.map(({ time, level, message }) => [time, level, message])).toEqual([
+        [700, 'trace', 'trace'],
+        [600, 'fatal', 'fatal'],
+        [500, 'error', 'error'],
+        [400, 'warn', 'warn'],
+        [300, 'info', 'info'],
+        [200, 'debug', 'debug'],
+      ]);
+    });
+
+    it('should ignore malformed records and use an empty message for non-string values', async () => {
+      getLoggerConfigMock.mockReturnValue(loggerConfigToFile);
+      fsMock.stat.mockResolvedValue(getFileStats(2500));
+      writeFileSync(logFilePath, [
+        'null',
+        JSON.stringify({ level: 30, time: 'not-a-time', msg: 'invalid time' }),
+        JSON.stringify({ level: 30, time: 100, msg: 42 }),
+        '{incomplete json',
+        '',
+      ].join('\n'));
+
+      await logs(undefined, defaultReply);
+
+      const response = replyWithJsonMock.mock.calls.at(-1)?.[1] as LogsResponse;
+      expect(response.totalEntryCount).toBe(1);
+      expect(response.logs).toEqual([expect.objectContaining({ time: 100, message: '' })]);
+    });
+
+    it('should return no entries when the event limit is zero', async () => {
+      getLoggerConfigMock.mockReturnValue(loggerConfigToFile);
+      fsMock.stat.mockResolvedValue(getFileStats(2500));
+      writeFileSync(logFilePath, JSON.stringify({ level: 30, time: 100, msg: 'message' }));
+
+      await logs(0, defaultReply);
+
+      const response = replyWithJsonMock.mock.calls.at(-1)?.[1] as LogsResponse;
+      expect(response.entryCount).toBe(0);
+      expect(response.totalEntryCount).toBe(1);
+      expect(response.logs).toEqual([]);
+    });
+
     it('should stream large log files and cap the default response', async () => {
       getLoggerConfigMock.mockReturnValue(loggerConfigToFile);
       fsMock.stat.mockResolvedValue(getFileStats(2500));
@@ -207,6 +266,37 @@ describe('logs service', () => {
       expect(response.logs.some((entry) => entry.message === 'logs api request')).toBe(false);
       expect(response.logs.some((entry) => entry.message === 'other device action')).toBe(false);
       expect(response.logs.some((entry) => entry.message === 'Old event from other device')).toBe(false);
+    });
+
+    it('should match power-off requests when the request URL is malformed', async () => {
+      getLoggerConfigMock.mockReturnValue(loggerConfigToFile);
+      fsMock.stat.mockResolvedValue(getFileStats(2500));
+      writeFileSync(logFilePath, [
+        JSON.stringify({
+          level: 30,
+          time: 100,
+          reqId: 'req-off',
+          req: { method: 'POST', url: 'http://[invalid/power-off/0?source=test' },
+          msg: 'power-off request',
+        }),
+        JSON.stringify({
+          level: 30,
+          time: 101,
+          reqId: 'req-off',
+          action: 'power-off',
+          result: 'success',
+          msg: 'Power-off command sent',
+        }),
+      ].join('\n'));
+
+      await logs(undefined, defaultReply, '0');
+
+      const response = replyWithJsonMock.mock.calls.at(-1)?.[1] as LogsResponse;
+      expect(response.totalEntryCount).toBe(2);
+      expect(response.logs.map(({ message }) => message)).toEqual([
+        'Power-off command sent',
+        'power-off request',
+      ]);
     });
   });
 });
