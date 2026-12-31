@@ -7,7 +7,7 @@ Here are the main components behind it:
   - [__⚛__] [react](https://react.dev) v18
   - 🟦 [typescript](https://www.typescriptlang.org) as main language
   - ⚡ [vite](https://vitejs.dev)
-  - 🔩 [eslint](https://eslint.org) & 🃏 [jest](https://jestjs.io) for code quality and reliability.
+  - 🔩 [eslint](https://eslint.org) for code quality, and [vitest](https://vitest.dev) with [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) for unit tests.
 
 ## Install
 
@@ -20,6 +20,10 @@ Be sure to `cd` into this `web` folder, then issue `npm install`.
 `npm run dev`
 
 ESlint is used to lint code during dev server execution.
+
+## Tests
+
+Run the web unit tests once with `npm test`, or start Vitest in watch mode with `npm run test:watch`. Use `npm run test:coverage` to generate a coverage report.
 
 Note: a running API backend in dev mode is required to display some data; see api project `README.md` file for details.
 
