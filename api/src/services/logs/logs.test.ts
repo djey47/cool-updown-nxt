@@ -187,6 +187,7 @@ describe('logs service', () => {
         JSON.stringify({ level: 30, time: 104, reqId: 'diag-0', req: { method: 'GET', url: '/diags/0' }, msg: 'routine diagnostics' }),
         JSON.stringify({ level: 30, time: 105, reqId: 'logs-0', req: { method: 'GET', url: '/logs?maxNbEvents=100&deviceId=0' }, msg: 'logs API request' }),
         JSON.stringify({ level: 30, time: 106, reqId: 'action-1', deviceId: 1, action: 'power-off', msg: 'Other device action' }),
+        JSON.stringify({ level: 30, time: 107, reqId: 'req-0', deviceId: '1', action: 'power-off', msg: 'Old event from other device' }),
       ].join('\n'));
 
       await logs(100, defaultReply, '0');
@@ -205,6 +206,7 @@ describe('logs service', () => {
       expect(response.logs.some((entry) => entry.message.toLowerCase() === 'request completed')).toBe(false);
       expect(response.logs.some((entry) => entry.message === 'logs api request')).toBe(false);
       expect(response.logs.some((entry) => entry.message === 'other device action')).toBe(false);
+      expect(response.logs.some((entry) => entry.message === 'Old event from other device')).toBe(false);
     });
   });
 });

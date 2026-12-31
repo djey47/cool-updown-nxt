@@ -9,6 +9,7 @@ const mockLogsResponse = {
     {
       time: 1,
       message: 'Unable to turn on device',
+      level: 'info' as const,
       request: { method: 'POST', url: '/api/power-on/device-1', hostname: 'server', remoteAddress: '192.168.1.10', remotePort: 1234 },
     },
     {
@@ -19,6 +20,7 @@ const mockLogsResponse = {
     {
       time: 3,
       message: 'Background task completed',
+      level: 'error' as const,
     },
   ],
 };
@@ -40,5 +42,15 @@ describe('DeviceLogs text filter', () => {
     expect(screen.getByText(expectedMessage)).toBeTruthy();
     expect(screen.queryByText('Configuration updated')).toBeNull();
     expect(screen.queryByText('Background task completed')).toBeNull();
+  });
+
+  it('filters entries by the selected log level', () => {
+    render(<DeviceLogs />);
+
+    fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'error' } });
+
+    expect(screen.getByText('Background task completed')).toBeTruthy();
+    expect(screen.queryByText('Unable to turn on device')).toBeNull();
+    expect(screen.queryByText('Configuration updated')).toBeNull();
   });
 });

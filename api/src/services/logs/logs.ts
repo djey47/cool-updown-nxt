@@ -154,8 +154,8 @@ const DEVICE_LOG_ENDPOINTS = new Set(['power-on', 'power-off']);
 
 function isEntryForDevice(entry: LogEntry, deviceId: string, relatedRequestIds: Set<string>) {
   if (entry.message.trim().toLowerCase() === 'request completed') return false;
-  return entry.deviceId === deviceId ||
-    isRequestForDevice(entry, deviceId) ||
+  if (entry.deviceId !== undefined) return entry.deviceId === deviceId;
+  return isRequestForDevice(entry, deviceId) ||
     Boolean(entry.requestId && relatedRequestIds.has(entry.requestId));
 }
 

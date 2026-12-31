@@ -16,7 +16,6 @@ const levelStyles: Record<ServerLogLevel, string> = {
 };
 
 const availableLevels: ServerLogLevel[] = ['trace', 'debug', 'info', 'warn', 'error', 'fatal'];
-const deviceActionEndpoints = new Set(['power-on', 'power-off']);
 
 const DeviceLogs = ({ deviceId, deviceName, onBackToDevices }: DeviceLogsProps) => {
   const [maxNbEvents, setMaxNbEvents] = useState(100);
@@ -28,10 +27,7 @@ const DeviceLogs = ({ deviceId, deviceName, onBackToDevices }: DeviceLogsProps) 
     refetchInterval: 5000,
   });
 
-  const deviceScopedLogs = deviceId
-    ? filterLogsForDevice(data?.logs ?? [], deviceId)
-    : data?.logs ?? [];
-  const filteredLogs = deviceScopedLogs.filter((entry) =>
+  const filteredLogs = (data?.logs ?? []).filter((entry) =>
     (selectedLevel === 'all' || entry.level === selectedLevel) &&
     matchesTextFilter(entry, textFilter),
   );
@@ -175,38 +171,6 @@ function matchesTextFilter(entry: ServerLogEntry, filter: string) {
 
   return [entry.message, entry.request?.url, entry.request?.remoteAddress]
     .some((value) => value?.toLocaleLowerCase().includes(normalizedFilter));
-}
-
-function filterLogsForDevice(logs: ServerLogEntry[], deviceId: string) {
-  const requestIds = new Set(
-    logs
-      .filter((entry) => isActionRequestForDevice(entry, deviceId))
-      .map((entry) => entry.requestId)
-      .filter((requestId): requestId is string => Boolean(requestId)),
-  );
-
-  return logs.filter((entry) => {
-    if (entry.message.trim().toLowerCase() === 'request completed') return false;
-
-    return String(entry.deviceId ?? '') === deviceId ||
-      isActionRequestForDevice(entry, deviceId) ||
-      Boolean(entry.requestId && requestIds.has(entry.requestId));
-  });
-}
-
-function isActionRequestForDevice(entry: ServerLogEntry, deviceId: string) {
-  if (!entry.request?.url) return false;
-
-  let pathname: string;
-  try {
-    pathname = new URL(entry.request.url, 'http://localhost').pathname;
-  } catch {
-    pathname = entry.request.url.split('?')[0];
-  }
-
-  const pathSegments = pathname.split('/').filter(Boolean);
-  return pathSegments[pathSegments.length - 1] === deviceId &&
-    deviceActionEndpoints.has(pathSegments[pathSegments.length - 2] ?? '');
 }
 
 export default DeviceLogs;
