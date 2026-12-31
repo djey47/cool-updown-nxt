@@ -9,6 +9,7 @@ describe('Common logger functions', () => {
       // then
       expect(actual).toHaveProperty('level');
       expect(actual).toHaveProperty('file');
+      expect(actual.level).toBe('info');
     });
   });
 
