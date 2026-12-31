@@ -1,16 +1,16 @@
-import { FastifyReply } from 'fastify/types/reply';
 import { getMockedFastifyApp, getMockedFastifyReply, getMockedRequestWithLogsQueryParameters } from '../helpers/testing/mockObjects';
 import { logs } from '../services/logs/logs';
 import { logsRoutes } from './logs';
 
 jest.mock('../services/logs/logs');
 
-const logsMock = logs as jest.Mock<Promise<void>, [number | undefined, FastifyReply]>;
+const logsMock = logs as jest.Mock;
 
 describe('logs API routes', () => {
   const mockedApp = getMockedFastifyApp();
   const mockedRequest = getMockedRequestWithLogsQueryParameters();
   const mockedRequestWithLimitation = getMockedRequestWithLogsQueryParameters(100);
+  const mockedRequestForDevice = getMockedRequestWithLogsQueryParameters(100, '0');
   const mockedReply = getMockedFastifyReply(jest.fn(), jest.fn());
 
   beforeEach(() => {
@@ -36,7 +36,7 @@ describe('logs API routes', () => {
       logsRoutes(mockedApp);
 
       // then
-      expect(logsMock).toHaveBeenCalledWith(undefined, mockedReply);
+      expect(logsMock).toHaveBeenCalledWith(undefined, mockedReply, undefined);
     });
 
     it('should call corresponding service with event limitation', () => {
@@ -49,7 +49,17 @@ describe('logs API routes', () => {
       logsRoutes(mockedApp);
 
       // then
-      expect(logsMock).toHaveBeenCalledWith(100, mockedReply);
+      expect(logsMock).toHaveBeenCalledWith(100, mockedReply, undefined);
+    });
+
+    it('should call corresponding service with a device filter', () => {
+      (mockedApp.get as jest.Mock).mockImplementation((_path, getCallback) => {
+        getCallback(mockedRequestForDevice, mockedReply);
+      });
+
+      logsRoutes(mockedApp);
+
+      expect(logsMock).toHaveBeenCalledWith(100, mockedReply, '0');
     });
   });
 });

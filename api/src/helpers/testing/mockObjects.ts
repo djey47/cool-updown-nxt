@@ -62,10 +62,11 @@ export function getMockedRequestWithDeviceIdParameter(deviceId: string) {
   };
 }
 
-export function getMockedRequestWithLogsQueryParameters(maxNbEvents?: number) {
+export function getMockedRequestWithLogsQueryParameters(maxNbEvents?: number, deviceId?: string) {
   return {
     query: {
       maxNbEvents,
+      deviceId,
     },
   };
 }

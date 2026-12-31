@@ -4,7 +4,7 @@ interface CardProps {
 
 const Card = ({ children }: CardProps) => {
   return (
-    <div className="w-80 bg-indigo-950 drop-shadow rounded p-2 scale-100">
+    <div className="relative z-0 flex h-auto w-full max-w-80 flex-col rounded bg-indigo-950 p-2 drop-shadow focus-within:z-50 lg:h-full lg:w-80">
       { children }
     </div>
   );

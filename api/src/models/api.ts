@@ -28,14 +28,20 @@ export type ApiInternalErrorResponse = {
 export enum ApiItem {
   DEVICE_ID = 'deviceId',
   DEVICE_ID_DIAGS = 'deviceIdDiagnostics',
+  SCHEDULE_ID = 'scheduleId',
 }
+
+export type ApiWithScheduleStateRequest = FastifyRequest<{
+  Params: { scheduleId: string; }
+  Body: { enabled: boolean; }
+}>;
 
 export type ApiWithDeviceIdParameterRequest = FastifyRequest<{
   Params: { deviceId: string; }
 }>;
 
 export type ApiWithLogsQueryParametersRequest = FastifyRequest<{
-  Querystring: { maxNbEvents: number; }
+  Querystring: { maxNbEvents?: number; deviceId?: string; }
 }>;
 
 type DefaultResponse = Record<string, never>;

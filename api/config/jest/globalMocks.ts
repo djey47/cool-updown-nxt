@@ -53,7 +53,9 @@ jest.mock('node-ssh', () => ({
 }));
 
 // pino
-const mockPino = jest.fn(() => ({ pino: 'foo' }));
+const mockPino = Object.assign(jest.fn(() => ({ pino: 'foo' })), {
+  destination: jest.fn(() => ({})),
+});
 jest.mock('pino', () => mockPino); 
 
 // wake_on_lan

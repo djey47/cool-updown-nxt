@@ -54,14 +54,14 @@ export async function powerOnForDevicesScheduled(deviceIds: string[]) {
 async function powerOnForDeviceBase(deviceId: string, logger: FastifyBaseLogger, reason: LastPowerAttemptReason, reply?: FastifyReply) {
   const deviceConfig = validateDeviceIdentifier(deviceId, reply);
   if (!deviceConfig) {
-    logger.error('(powerOn::powerOnForDeviceBase) Device not found: %s', deviceId);
+    logger.error({ action: 'power-on', deviceId, result: 'not-found' }, 'Device not found');
     throw ERROR_DEVICE_NOT_FOUND;
   }
 
   // No need to power on device if its power status is ON already
   const deviceDiagContext = AppContext.get().diagnostics[deviceId];
   if (deviceDiagContext?.power.state === PowerStatus.ON) {
-    logger.info('(powerOn::powerOnForDeviceBase) NOOP deviceId: %s', deviceId);
+    logger.info({ action: 'power-on', deviceId, result: 'noop' }, 'Device is already powered on');
     throw ERROR_NOOP;
   }
 
@@ -74,9 +74,9 @@ async function powerOnForDeviceBase(deviceId: string, logger: FastifyBaseLogger,
   try {
     await awakeDevice(deviceConfig);
 
-    logger.info('(powerOn::powerOnForDeviceBase) OK deviceId: %s', deviceId);
+    logger.info({ action: 'power-on', deviceId, result: 'success', reason }, 'Power-on command sent');
   } catch (wolError) {
-    logger.error('(powerOn::powerOnForDeviceBase) KO deviceId: %s - %s', deviceId, wolError);
+    logger.error({ action: 'power-on', deviceId, result: 'failure', reason, error: wolError }, 'Wake-on-LAN command failed');
     throw wolError;
   }
 }

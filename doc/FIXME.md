@@ -3,6 +3,7 @@ FIXMEs/BUGs
 
 ## API/BACKEND
 
+- [ ] Per-device logs currently include entries tagged with the device ID and request-related `power-on`/`power-off` actions. Routine requests such as diagnostics are not associated with a device in the log response; confirm whether these should be included and extend the filter if required.
 - [X] External power attempt registers: if external OFF is already registered, and device turned ON, an upcoming OFF attempt is not registered properly (obsolete 'on' date kept)
 - [X] date-fns won't accept strings as Date args anymore => use parseISO (must be taken into account when restoring context from file!)
 - [X] Diags processor: model simplification with previous results (instead of current/previous)

@@ -33,7 +33,7 @@ TODOs
         - [X] HTTP with link
       - rdp via URI scheme (https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/clients/remote-desktop-uri#ms-rd-uri-scheme)
       - Menu: 
-        - per-device logs
+      - [X] per-device logs
         - per-device config
         - ???
       - [ ] Power notifications: when ON/OFF status changes, display toast
@@ -44,7 +44,7 @@ TODOs
     - Stats
       - [ ] find chart lib
       - [ ] uptime device/app ratio (pie charts, current / total)
-  - [ ] Global logs with filters
+  - [X] Global logs with level and event-count filters
   - [ ] Config (web app, server)
     - [ ] About (web UI / server meta)
 
@@ -70,13 +70,11 @@ TODOs
       - [X] Sensitive info obfuscation
     - Logs service
       - [X] Basic implementation
-      - Path params
-        - [ ] per device id
-        - [ ] per device tag        
-      - Filters 
-        - [X] nb of last events
-        - [ ] time window (min/max date),
-        - [ ] log levels?
+      - [X] Per-device filtering through the `deviceId` query parameter
+      - Filters
+        - [X] Number of most recent events
+        - [ ] Time window (min/max date)
+        - [ ] Server-side log-level filtering (the web UI filters levels client-side)
     - Diags service
       - SSH connectivity
         - [X] Base implem
@@ -112,7 +110,8 @@ TODOs
       - Unitary (path param)
         - ON
         - OFF
-          - [X] Implem
+          - [ ] SSH op may fail, allow retrying up to 3 times if no power off after 5 minutes (all configurable?)
+          - [x] Implem
           - [X] Complete unit tests with coverage
       - [ ] From ID list (query param)
       - [ ] From tag

@@ -55,6 +55,8 @@ describe('Configuration service', () => {
       host: '127.0.0.1',
       diagnosticsIntervalMs: 0,
       port: 3001,
+      shutdownRetryDelayMs: 30000,
+      shutdownRetryAttempts: 3,
     },
     devices: [{ ...deviceConfig }],
     defaultSchedules: [],
@@ -75,6 +77,8 @@ describe('Configuration service', () => {
             host: '127.0.0.1',
             port: 3001,
             diagnosticsIntervalMs: 0,
+            shutdownRetryDelayMs: 30000,
+            shutdownRetryAttempts: 3,
             authentication: {
               enabled: false,
               login: '********',

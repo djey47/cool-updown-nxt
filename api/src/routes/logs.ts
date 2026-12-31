@@ -6,6 +6,6 @@ import type { FastifyInstance } from 'fastify/types/instance';
 export function logsRoutes(app: FastifyInstance) {
   app.get('/logs', (req: ApiWithLogsQueryParametersRequest, reply) => {
     const maxNbEvents = req.query?.maxNbEvents;
-    logs(maxNbEvents, reply);
+    return logs(maxNbEvents, reply, req.query?.deviceId);
   });
 }
